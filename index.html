@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SIGMA-JT — Gestão de Obras</title>
+
+  <!-- Ícones e PWA -->
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="SIGMA-JT" />
+  <link id="manifestLink" rel="manifest" />
+
+  <style>
+    :root {
+      --black: #111111;
+      --black-soft: #1d1d1d;
+      --brown: #8c5a32;
+      --brown-dark: #6b4423;
+      --white: #ffffff;
+      --bg: #f6f4f1;
+      --border: #e5dfd7;
+      --text: #1c1917;
+      --muted: #6b645c;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.45rem; font-weight: 800; letter-spacing: 1px; }
+    .brand img { width: 34px; height: 34px; object-fit: cover; border-radius: 8px; border: 1px solid #333; }
+    .brand-white { color: var(--white); }
+    .brand-brown { color: var(--brown); }
+    .brand-sub { color: #a8a29e; font-size: 0.8rem; margin-top: 6px; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 250px; background: var(--black); color: var(--white);
+      padding: 24px 18px; display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0;
+    }
+    .side-nav { margin-top: 28px; display: flex; flex-direction: column; gap: 8px; }
+    .nav-btn {
+      background: transparent; color: #d6d3d1; border: none; text-align: left;
+      padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; cursor: pointer;
+    }
+    .nav-btn:hover, .nav-btn.active { background: var(--black-soft); color: var(--white); border-left: 3px solid var(--brown); }
+    .sidebar-footer { margin-top: auto; color: #a8a29e; border-top: 1px solid #292524; padding-top: 14px; }
+
+    .main-content { flex: 1; margin-left: 250px; padding: 28px; max-width: 1120px; width: 100%; }
+    .mobile-header, .bottom-nav { display: none; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+    h1 { font-size: 1.65rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .btn-primary {
+      background: var(--brown); color: var(--white); border: none;
+      padding: 11px 18px; border-radius: 10px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--brown-dark); }
+    .btn-outline-light {
+      background: transparent; color: var(--white); border: 1px solid #44403c;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    }
+    .btn-back { background: transparent; border: none; color: #d6d3d1; cursor: pointer; margin-bottom: 12px; font-size: 0.9rem; }
+    .icon-btn { background: transparent; border: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+    .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .stat-card span { color: var(--muted); font-size: 0.85rem; }
+    .stat-card strong { display: block; font-size: 1.8rem; margin-top: 4px; color: var(--black); }
+
+    .obras-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .obra-card {
+      background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; cursor: pointer; transition: transform .15s, border-color .15s;
+    }
+    .obra-card:hover { transform: translateY(-2px); border-color: var(--brown); }
+    .obra-card h3 { margin: 8px 0 4px; }
+
+    .badge {
+      display: inline-block; background: #f3ece4; color: var(--brown-dark);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+
+    .progress-wrap { margin-top: 14px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 6px; }
+    .progress-bar { background: #e7e5e4; height: 8px; border-radius: 999px; overflow: hidden; }
+    .progress-fill { background: var(--brown); height: 100%; border-radius: 999px; transition: width .25s; }
+
+    .obra-hero { background: var(--black); color: var(--white); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
+    .obra-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .obra-hero h1 { margin-top: 8px; }
+    .hero-meta { color: #d6d3d1; font-size: 0.9rem; margin-top: 4px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; }
+    .tab-btn {
+      background: var(--white); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--black); color: var(--white); border-color: var(--black); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+    .card-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+    input, select, textarea {
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      font-size: 0.95rem; background: #faf9f7; width: 100%;
+    }
+    .inline-form { display: flex; gap: 10px; margin-top: 12px; }
+    .inline-form input { flex: 1; }
+
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+    .photo-grid img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+
+    .chk-group { margin-top: 16px; }
+    .chk-group h4 { color: var(--brown-dark); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 8px; }
+    .chk-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px dashed #ece7e1; flex-wrap: wrap;
+    }
+    .chk-actions { display: flex; gap: 6px; }
+    .pill {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--white); font-size: 0.8rem; cursor: pointer;
+    }
+    .pill.ok.active { background: var(--brown); color: var(--white); border-color: var(--brown); }
+    .pill.pend.active { background: var(--black); color: var(--white); border-color: var(--black); }
+    .pill.na.active { background: #d6d3d1; color: var(--black); }
+
+    .pend-item {
+      background: var(--white); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .pend-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    .report-sheet { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
+    .report-head { border-bottom: 3px solid var(--brown); padding-bottom: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+    .report-section { margin-top: 20px; }
+    .report-section h4 { border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 10px; color: var(--black); }
+
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal.open { display: flex; }
+    .modal-card { background: var(--white); width: 100%; max-width: 480px; border-radius: var(--radius); padding: 22px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .mobile-header {
+        display: flex; justify-content: space-between; align-items: center;
+        background: var(--black); color: var(--white); padding: 14px 18px;
+        position: sticky; top: 0; z-index: 50;
+      }
+      .main-content { margin-left: 0; padding: 0 0 80px; }
+      .view { padding: 16px; }
+      .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .stat-card { padding: 12px; }
+      .stat-card strong { font-size: 1.35rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .bottom-nav {
+        display: flex; position: fixed; inset: auto 0 0 0; background: var(--black);
+        border-top: 1px solid #292524; padding: 8px 0; justify-content: space-around; z-index: 60;
+      }
+      .bnav-btn { background: transparent; border: none; color: #d6d3d1; display: flex; flex-direction: column; align-items: center; font-size: 1.15rem; gap: 2px; cursor: pointer; }
+      .bnav-btn span { font-size: 0.72rem; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .no-print, .sidebar, .mobile-header, .bottom-nav { display: none !important; }
+      .main-content { margin: 0; padding: 0; max-width: 100%; }
+      .report-sheet { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <img src="icon.png" alt="SIGMA-JT" onerror="this.style.display='none'" />
+        <span><span class="brand-white">SIGMA</span><span class="brand-brown">-JT</span></span>
+      </div>
+      <p class="brand-sub">Engenharia Civil • Obras</p>
+
+      <nav class="side-nav">
+        <button class="nav-btn active" onclick="goHome()">🏠 Minhas Obras</button>
+        <button class="nav-btn" onclick="openNovaObraModal()">➕ Nova Obra</button>
+        <button class="nav-btn" onclick="openConfigModal()">⚙️ Dados do Engenheiro</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <small id="sidebarEngNome">Engenheiro Responsável</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="mobile-header no-print">
+        <div class="brand">
+          <img src="icon.png" alt="SIGMA-JT" onerror="this.style.display='none'" />
+          <span><span class="brand-white">SIGMA</span><span class="brand-brown">-JT</span></span>
+        </div>
+        <button class="icon-btn" onclick="openConfigModal()" title="Configurações">⚙️</button>
+      </header>
+
+      <section id="view-home" class="view active">
+        <div class="page-header">
+          <div>
+            <h1>Minhas Obras</h1>
+            <p class="muted">Acompanhamento técnico e diário de campo</p>
+          </div>
+          <button class="btn-primary" onclick="openNovaObraModal()">+ Nova Obra</button>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="obras-grid" id="obrasList"></div>
+      </section>
+
+      <section id="view-obra" class="view">
+        <div class="obra-hero no-print">
+          <button class="btn-back" onclick="goHome()">← Voltar para Obras</button>
+          <div class="obra-hero-top">
+            <div>
+              <span class="badge" id="obraStatusBadge">Em andamento</span>
+              <h1 id="obraNomeTitle">Nome da Obra</h1>
+              <p class="hero-meta" id="obraMeta"></p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn-outline-light" onclick="deleteObraAtual()">Excluir</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span>Progresso do Checklist</span>
+              <strong id="obraProgressoText">0%</strong>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="obraProgressoBar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs no-print">
+          <button class="tab-btn active" data-tab="diario" onclick="switchTab('diario')">Diário</button>
+          <button class="tab-btn" data-tab="checklist" onclick="switchTab('checklist')">Checklist</button>
+          <button class="tab-btn" data-tab="pendencias" onclick="switchTab('pendencias')">Pendências</button>
+          <button class="tab-btn" data-tab="relatorio" onclick="switchTab('relatorio')">Relatório</button>
+        </div>
+
+        <div id="tab-diario" class="tab-panel active">
+          <div class="card">
+            <h3>Novo Registro no Diário</h3>
+            <form id="formDiario" class="form-grid">
+              <div class="field">
+                <label>Data</label>
+                <input type="date" id="diarioData" required />
+              </div>
+              <div class="field">
+                <label>Clima</label>
+                <select id="diarioClima">
+                  <option value="Sol">☀️ Sol</option>
+                  <option value="Nublado">⛅ Nublado</option>
+                  <option value="Chuva">🌧️ Chuva</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Nº de Trabalhadores</label>
+                <input type="number" id="diarioEquipe" min="0" value="4" />
+              </div>
+              <div class="field full">
+                <label>Serviços executados / Observações</label>
+                <textarea id="diarioResumo" rows="3" placeholder="Ex.: Concretagem da laje do pavimento térreo..." required></textarea>
+              </div>
+              <div class="field full">
+                <label>Fotos da obra (opcional)</label>
+                <input type="file" id="diarioFotos" accept="image/*" multiple />
+              </div>
+              <div class="field full">
+                <button type="submit" class="btn-primary">Salvar Registro</button>
+              </div>
+            </form>
+          </div>
+          <div id="diarioList" class="stack"></div>
+        </div>
+
+        <div id="tab-checklist" class="tab-panel">
+          <div class="card">
+            <div class="card-row">
+              <h3>Checklist Técnico por Etapa</h3>
+              <small class="muted">Marque OK para atualizar o progresso</small>
+            </div>
+            <div id="checklistContainer"></div>
+          </div>
+        </div>
+
+        <div id="tab-pendencias" class="tab-panel">
+          <div class="card">
+            <h3>Adicionar Pendência</h3>
+            <form id="formPendencia" class="inline-form">
+              <input type="text" id="pendenciaTexto" placeholder="Ex.: Solicitar entrega de areia média..." required />
+              <button type="submit" class="btn-primary">Adicionar</button>
+            </form>
+          </div>
+          <div id="pendenciasList" class="stack"></div>
+        </div>
+
+        <div id="tab-relatorio" class="tab-panel">
+          <div class="card no-print">
+            <div class="card-row">
+              <div>
+                <h3>Gerar Relatório em PDF</h3>
+                <p class="muted">Layout pronto com cabeçalho SIGMA-JT para envio ao cliente.</p>
+              </div>
+              <button class="btn-primary" onclick="window.print()">🖨️ Salvar PDF / Imprimir</button>
+            </div>
+          </div>
+          <div class="report-sheet" id="reportSheet"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav no-print">
+      <button class="bnav-btn" onclick="goHome()">🏠<span>Obras</span></button>
+      <button class="bnav-btn" onclick="openNovaObraModal()">➕<span>Nova</span></button>
+      <button class="bnav-btn" onclick="openConfigModal()">⚙️<span>Perfil</span></button>
+    </nav>
+  </div>
+
+  <div id="modalNovaObra" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Cadastrar Nova Obra</h2>
+        <button class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <form id="formNovaObra" class="form-grid">
+        <div class="field full">
+          <label>Nome da Obra</label>
+          <input type="text" id="novaObraNome" placeholder="Ex.: Residência Silva" required />
+        </div>
+        <div class="field">
+          <label>Cliente</label>
+          <input type="text" id="novaObraCliente" placeholder="Nome do cliente" required />
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select id="novaObraStatus">
+            <option value="Em andamento">Em andamento</option>
+            <option value="Pausada">Pausada</option>
+            <option value="Concluída">Concluída</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Endereço</label>
+          <input type="text" id="novaObraEndereco" placeholder="Rua, número, bairro, cidade" required />
+        </div>
+        <div class="field full">
+          <button type="submit" class="btn-primary" style="width:100%">Criar Obra</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalConfig" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Dados do Engenheiro</h2>
+        <button class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <form id="formConfig" class="form-grid">
+        <div class="field full">
+          <label>Nome Completo</label>
+          <input type="text" id="cfgNome" placeholder="Eng. Responsável" />
+        </div>
+        <div class="field full">
+          <label>CREA</label>
+          <input type="text" id="cfgCrea" placeholder="CREA-PB" />
+        </div>
+        <div class="field full">
+          <button type="submit" class="btn-primary" style="width:100%">Salvar Dados</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Manifest PWA embutido apontando para icon.png
+    const manifestObj = {
+      name: 'SIGMA-JT — Gestão de Obras',
+      short_name: 'SIGMA-JT',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#000000',
+      theme_color: '#000000',
+      icons: [{ src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+    document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+
+    const STORAGE_KEY = 'sigma_jt_data_v1';
+    const DEFAULT_CHECKLIST = [
+      { etapa: 'Fundação', item: 'Locação e gabarito da obra', status: 'pendente' },
+      { etapa: 'Fundação', item: 'Escavação e armação de sapatas/estacas', status: 'pendente' },
+      { etapa: 'Estrutura', item: 'Conferência de fôrmas e escoramento', status: 'pendente' },
+      { etapa: 'Estrutura', item: 'Concretagem e cura', status: 'pendente' },
+      { etapa: 'Alvenaria', item: 'Prumo, nível e esquadro das paredes', status: 'pendente' },
+      { etapa: 'Elétrica', item: 'Eletrodutos, caixas e fiação', status: 'pendente' },
+      { etapa: 'Hidráulica', item: 'Tubulações e teste de estanqueidade', status: 'pendente' },
+      { etapa: 'Acabamento', item: 'Reboco, revestimento e pintura', status: 'pendente' }
+    ];
+
+    let state = loadState();
+    let currentObraId = null;
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+      return {
+        engenheiro: { nome: 'Eng. Responsável', crea: 'CREA-PB' },
+        obras: [{
+          id: 'obra_demo',
+          nome: 'Residência Exemplo',
+          cliente: 'Carlos Silva',
+          endereco: 'Sousa - PB',
+          status: 'Em andamento',
+          diarios: [],
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+          pendencias: [{ id: 'p_1', texto: 'Conferir entrega de cimento e areia', resolvido: false }]
+        }]
+      };
+    }
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function getObraAtual() { return state.obras.find((o) => o.id === currentObraId); }
+
+    function calcProgresso(obra) {
+      const validos = obra.checklist.filter((c) => c.status !== 'na');
+      if (!validos.length) return 0;
+      return Math.round((validos.filter((c) => c.status === 'ok').length / validos.length) * 100);
+    }
+
+    function goHome() {
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+      document.getElementById('view-home').classList.add('active');
+      currentObraId = null;
+      renderHome();
+    }
+
+    function openObra(id) {
+      currentObraId = id;
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+      document.getElementById('view-obra').classList.add('active');
+      switchTab('diario');
+      renderObraHeader();
+      renderDiarios();
+      renderChecklist();
+      renderPendencias();
+      renderRelatorio();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
+      if (tab === 'relatorio') renderRelatorio();
+    }
+
+    function renderHome() {
+      document.getElementById('sidebarEngNome').textContent = `${state.engenheiro.nome} • ${state.engenheiro.crea}`;
+      const total = state.obras.length;
+      const ativas = state.obras.filter((o) => o.status === 'Em andamento').length;
+      const pendAbertas = state.obras.reduce((acc, o) => acc + o.pendencias.filter((p) => !p.resolvido).length, 0);
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><span>Total</span><strong>${total}</strong></div>
+        <div class="stat-card"><span>Em andamento</span><strong>${ativas}</strong></div>
+        <div class="stat-card"><span>Pendências</span><strong>${pendAbertas}</strong></div>
+      `;
+
+      const list = document.getElementById('obrasList');
+      if (!state.obras.length) {
+        list.innerHTML = `<div class="card"><p class="muted">Nenhuma obra cadastrada ainda.</p></div>`;
+        return;
+      }
+
+      list.innerHTML = state.obras.map((o) => {
+        const prog = calcProgresso(o);
+        return `
+          <div class="obra-card" onclick="openObra('${o.id}')">
+            <span class="badge">${o.status}</span>
+            <h3>${o.nome}</h3>
+            <p class="muted">${o.cliente} • ${o.endereco}</p>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Progresso</span><strong>${prog}%</strong></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderObraHeader() {
+      const obra = getObraAtual();
+      if (!obra) return;
+      const prog = calcProgresso(obra);
+      document.getElementById('obraStatusBadge').textContent = obra.status;
+      document.getElementById('obraNomeTitle').textContent = obra.nome;
+      document.getElementById('obraMeta').textContent = `Cliente: ${obra.cliente} • ${obra.endereco}`;
+      document.getElementById('obraProgressoText').textContent = `${prog}%`;
+      document.getElementById('obraProgressoBar').style.width = `${prog}%`;
+    }
+
+    function renderDiarios() {
+      const obra = getObraAtual();
+      const container = document.getElementById('diarioList');
+      if (!obra.diarios.length) {
+        container.innerHTML = `<div class="card"><p class="muted">Nenhum registro no diário ainda.</p></div>`;
+        return;
+      }
+      container.innerHTML = obra.diarios.map((d) => `
+        <div class="card">
+          <div class="card-row">
+            <strong>${formatDate(d.data)}</strong>
+            <span class="badge">${d.clima} • ${d.equipe} trabalhadores</span>
+          </div>
+          <p style="margin-top:8px;">${d.resumo}</p>
+          ${d.fotos && d.fotos.length ? `<div class="photo-grid">${d.fotos.map((src) => `<img src="${src}" alt="Foto da obra">`).join('')}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderChecklist() {
+      const obra = getObraAtual();
+      const etapas = [...new Set(obra.checklist.map((c) => c.etapa))];
+      document.getElementById('checklistContainer').innerHTML = etapas.map((etapa) => {
+        const items = obra.checklist.map((c, idx) => ({ ...c, idx })).filter((c) => c.etapa === etapa);
+        return `
+          <div class="chk-group">
+            <h4>${etapa}</h4>
+            ${items.map((c) => `
+              <div class="chk-item">
+                <span>${c.item}</span>
+                <div class="chk-actions">
+                  <button class="pill ok ${c.status === 'ok' ? 'active' : ''}" onclick="setCheck(${c.idx}, 'ok')">OK</button>
+                  <button class="pill pend ${c.status === 'pendente' ? 'active' : ''}" onclick="setCheck(${c.idx}, 'pendente')">Pendente</button>
+                  <button class="pill na ${c.status === 'na' ? 'active' : ''}" onclick="setCheck(${c.idx}, 'na')">N/A</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPendencias() {
+      const obra = getObraAtual();
+      const container = document.getElementById('pendenciasList');
+      if (!obra.pendencias.length) {
+        container.innerHTML = `<div class="card"><p class="muted">Sem pendências registradas.</p></div>`;
+        return;
+      }
+      container.innerHTML = obra.pendencias.map((p) => `
+        <div class="pend-item ${p.resolvido ? 'done' : ''}">
+          <span>${p.texto}</span>
+          <button class="pill ok ${p.resolvido ? 'active' : ''}" onclick="togglePendencia('${p.id}')">
+            ${p.resolvido ? 'Resolvida' : 'Marcar OK'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderRelatorio() {
+      const obra = getObraAtual();
+      if (!obra) return;
+      const prog = calcProgresso(obra);
+      const hoje = new Date().toLocaleDateString('pt-BR');
+
+      document.getElementById('reportSheet').innerHTML = `
+        <div class="report-head">
+          <div>
+            <h2 style="letter-spacing:1px;">SIGMA-<span style="color:#8c5a32">JT</span></h2>
+            <p class="muted">Relatório Técnico de Acompanhamento de Obra</p>
+          </div>
+          <div style="text-align:right; font-size:0.85rem;">
+            <strong>${state.engenheiro.nome}</strong><br>${state.engenheiro.crea}<br>Emitido em ${hoje}
+          </div>
+        </div>
+        <p><strong>Obra:</strong> ${obra.nome}</p>
+        <p><strong>Cliente:</strong> ${obra.cliente}</p>
+        <p><strong>Endereço:</strong> ${obra.endereco}</p>
+        <p><strong>Status:</strong> ${obra.status} • <strong>Progresso:</strong> ${prog}%</p>
+        <div class="report-section">
+          <h4>Registros do Diário (${obra.diarios.length})</h4>
+          ${obra.diarios.length ? obra.diarios.map((d) => `
+            <div style="margin-bottom:14px;">
+              <strong>${formatDate(d.data)}</strong> — ${d.clima} (${d.equipe} trabalhadores)
+              <p>${d.resumo}</p>
+              ${d.fotos && d.fotos.length ? `<div class="photo-grid">${d.fotos.map((src) => `<img src="${src}">`).join('')}</div>` : ''}
+            </div>
+          `).join('') : '<p class="muted">Nenhum registro no período.</p>'}
+        </div>
+        <div class="report-section">
+          <h4>Pendências em Aberto</h4>
+          ${obra.pendencias.filter((p) => !p.resolvido).length
+            ? `<ul>${obra.pendencias.filter((p) => !p.resolvido).map((p) => `<li>${p.texto}</li>`).join('')}</ul>`
+            : '<p class="muted">Nenhuma pendência em aberto.</p>'}
+        </div>
+      `;
+    }
+
+    function setCheck(idx, status) {
+      getObraAtual().checklist[idx].status = status;
+      saveState();
+      renderChecklist();
+      renderObraHeader();
+    }
+
+    function togglePendencia(id) {
+      const p = getObraAtual().pendencias.find((x) => x.id === id);
+      if (p) p.resolvido = !p.resolvido;
+      saveState();
+      renderPendencias();
+    }
+
+    function deleteObraAtual() {
+      if (!confirm('Deseja excluir esta obra?')) return;
+      state.obras = state.obras.filter((o) => o.id !== currentObraId);
+      saveState();
+      goHome();
+    }
+
+    function openNovaObraModal() { document.getElementById('modalNovaObra').classList.add('open'); }
+    function openConfigModal() {
+      document.getElementById('cfgNome').value = state.engenheiro.nome;
+      document.getElementById('cfgCrea').value = state.engenheiro.crea;
+      document.getElementById('modalConfig').classList.add('open');
+    }
+    function closeModals() { document.querySelectorAll('.modal').forEach((m) => m.classList.remove('open')); }
+
+    document.getElementById('formNovaObra').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.obras.unshift({
+        id: 'obra_' + Date.now(),
+        nome: document.getElementById('novaObraNome').value.trim(),
+        cliente: document.getElementById('novaObraCliente').value.trim(),
+        status: document.getElementById('novaObraStatus').value,
+        endereco: document.getElementById('novaObraEndereco').value.trim(),
+        diarios: [],
+        checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        pendencias: []
+      });
+      saveState();
+      e.target.reset();
+      closeModals();
+      renderHome();
+    });
+
+    document.getElementById('formConfig').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.engenheiro.nome = document.getElementById('cfgNome').value.trim() || 'Eng. Responsável';
+      state.engenheiro.crea = document.getElementById('cfgCrea').value.trim() || 'CREA-PB';
+      saveState();
+      closeModals();
+      renderHome();
+    });
+
+    document.getElementById('formDiario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const obra = getObraAtual();
+      const files = [...document.getElementById('diarioFotos').files];
+      const fotos = await Promise.all(files.map((file) => new Promise((res) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(file);
+      })));
+
+      obra.diarios.unshift({
+        id: 'd_' + Date.now(),
+        data: document.getElementById('diarioData').value,
+        clima: document.getElementById('diarioClima').value,
+        equipe: Number(document.getElementById('diarioEquipe').value) || 0,
+        resumo: document.getElementById('diarioResumo').value.trim(),
+        fotos
+      });
+      saveState();
+      e.target.reset();
+      document.getElementById('diarioData').valueAsDate = new Date();
+      renderDiarios();
+    });
+
+    document.getElementById('formPendencia').addEventListener('submit', (e) => {
+      e.preventDefault();
+      getObraAtual().pendencias.unshift({
+        id: 'p_' + Date.now(),
+        texto: document.getElementById('pendenciaTexto').value.trim(),
+        resolvido: false
+      });
+      saveState();
+      e.target.reset();
+      renderPendencias();
+    });
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    document.getElementById('diarioData').valueAsDate = new Date();
+    renderHome();
+  </script>
+</body>
+</html>
